@@ -12,7 +12,30 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Tilt driven by dragging, used when device motion is unavailable (Simulator).
-    @State private var dragTilt: CGSize = .zero
+    @State private var dragTilt: CGSize = Self.launchTilt
+
+    /// DEBUG only: `DEBUG_ART` names a different asset for the cover.
+    private static var artName: String {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["DEBUG_ART"] ?? "whitePony"
+        #else
+        return "whitePony"
+        #endif
+    }
+
+    /// DEBUG only: start tilted, for screenshots, by setting the environment
+    /// variable `DEBUG_TILT` to "roll,pitch" in radians, e.g. "0.4,-0.2".
+    private static var launchTilt: CGSize {
+        #if DEBUG
+        let parts = (ProcessInfo.processInfo.environment["DEBUG_TILT"] ?? "")
+            .split(separator: ",")
+            .compactMap { Double($0) }
+        guard parts.count == 2 else { return .zero }
+        return CGSize(width: parts[0], height: parts[1])
+        #else
+        return .zero
+        #endif
+    }
 
     /// Pixels of drag per radian of tilt.
     private let dragScale: CGFloat = 300
@@ -23,7 +46,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             JewelCase(
-                art: Image("whitePony"),
+                art: Image(Self.artName),
                 spineTitle: "Artist — Album Title",
                 roll: reduceMotion ? 0 : tilt.width,
                 pitch: reduceMotion ? 0 : tilt.height,
