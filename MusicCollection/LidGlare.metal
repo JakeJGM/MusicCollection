@@ -83,7 +83,20 @@ static float scratches(float2 pos) {
     float innerWall = exp(-pow((edgeDistance - 3.0) / 0.5, 2.0));
     float rimLight = (bevel * 0.5 + innerWall * 0.18) * (0.15 + 0.85 * facing);
 
-    float3 light = (window * 0.075 + streak * 0.26) * fresnel + scuffs + rimLight + 0.012;
+    // A slight rainbow inside the glare. The hue cycles across the reflection
+    // (cosine palette: R, G and B a third of a cycle apart) and drifts a little
+    // along it, so color only appears where light is already being reflected.
+    float hue = t * 2.2 + (uv.x - uv.y) * 0.35;
+    float3 rainbow = 0.5 + 0.5 * cos(6.2831 * (hue + float3(0.0, 0.33, 0.67)));
+    float3 windowTint = mix(float3(1.0), rainbow * 1.6, 0.7);
+
+    // A wider, faint halo of spectral color either side of the highlight,
+    // like light spreading through a prism.
+    float halo = exp(-pow((t - 0.95) * 9.0, 2.0)) * (1.0 - streak.g);
+    float3 haloColor = 0.5 + 0.5 * cos(6.2831 * ((t - 0.95) * 5.0 + float3(0.0, 0.33, 0.67)));
+
+    float3 light = (window * 0.075 * windowTint + streak * 0.26 + halo * haloColor * 0.10) * fresnel
+        + scuffs + rimLight + 0.012;
 
     // Colors are premultiplied, so scale the added light by alpha.
     return half4(color.rgb + half3(light) * color.a, color.a);
